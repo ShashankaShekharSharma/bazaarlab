@@ -1,0 +1,6 @@
+yfinance
+pandas>=2.1
+numpy
+gunicorn
+scikit-learn
+flask

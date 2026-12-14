@@ -1,0 +1,137 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>BazaarLab Terminal</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--am:#ffa028;--line:#333;--up:#00d26a;--down:#ff433d}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#fff;font:12px/1.45 'IBM Plex Mono',Consolas,monospace}
+input,select,button{font:inherit;background:#111;color:#fff;border:1px solid #555;padding:3px 6px;border-radius:0}input,select{color:var(--am)}button{cursor:pointer}button:hover{background:#333}:focus-visible{outline:2px solid #fff}
+.cmd{display:flex;gap:6px;background:#1c1c1c;padding:6px;border-bottom:3px solid var(--am)}.cmd b{color:var(--am);padding:4px}.cmd input{flex:1;min-width:0;text-transform:uppercase;font-size:14px}
+.go{background:#0a8f3c;font-weight:600}.bar{display:flex;flex-wrap:wrap;gap:10px;padding:6px;border-bottom:1px solid var(--line);color:var(--am)}.bar input[type=number]{width:60px}
+.grid{display:grid;grid-template-columns:230px minmax(0,1fr) 250px;gap:2px}h2{margin:0;background:#7a1111;font-size:12px;padding:3px 8px;text-transform:uppercase}.box{border:1px solid var(--line);margin-bottom:2px}.in{padding:8px}
+.pal{display:inline-block;margin:0 3px 3px 0;border-left:4px solid;cursor:grab}.pal.sel{background:#fff;color:#000}.cat{color:var(--am);margin:6px 0 3px}
+.slot{display:inline-block;min-width:90px;border:1px dashed var(--am);color:var(--am);padding:3px 8px;margin:2px;vertical-align:middle}.node{display:inline-block;border:1px solid #666;border-left:4px solid;background:#141414;padding:4px 6px;margin:2px;vertical-align:middle}.node input{width:52px;margin:0 3px}.node>button{border:0;color:var(--down);padding:0 4px}.over{background:#3a2a00!important}
+#work{min-height:110px;overflow:auto;white-space:nowrap}#code{color:#4aa8ff;word-break:break-all}#msg{color:var(--am);min-height:18px}
+.m{display:grid;grid-template-columns:repeat(4,1fr)}.m div{border:1px solid var(--line);padding:4px 8px;color:var(--am)}.m b{display:block;font-size:18px;color:#fff}
+canvas{display:block;width:100%}table{width:100%;border-collapse:collapse}td,th{padding:2px 8px;text-align:right;border-bottom:1px solid #222}th{color:var(--am)}td:first-child,th:first-child{text-align:left}
+summary{cursor:pointer;color:var(--am);padding:5px 0;border-bottom:1px solid var(--line)}
+.sw{display:inline-flex;gap:8px;align-items:center;margin-bottom:6px;cursor:pointer}.sw input{appearance:none;width:44px;height:22px;border-radius:11px;padding:0;position:relative;cursor:pointer}.sw input:after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--am);transition:left .2s}.sw input:checked:after{left:24px}
+#text{display:block;width:100%;min-height:140px;margin:6px 0;background:#0a0a0a;color:#4aa8ff;border:1px solid #555;padding:8px;font:14px/1.5 'IBM Plex Mono',monospace}
+#ideabox{display:flex;flex-direction:column;overflow:hidden}#ideas{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column}#ideas button{flex:1 0 auto;text-align:left;border:0;border-bottom:1px solid var(--line);background:#000}#ideas button:hover{background:#222}#ideas b{display:block;color:var(--am)}
+#saved{display:flex;flex-direction:column;overflow:auto;padding:0 8px}#saved .item{flex:1 0 auto}#saved .item:last-child{border:0}#mine{margin:0}#mine summary{background:#7a1111;color:#fff;padding:3px 8px}.pie{display:flex;flex-wrap:wrap;gap:16px;padding:10px;align-items:center}#legend{flex:1;min-width:220px;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px}#legend i{display:inline-block;width:9px;height:9px;margin-right:5px}
+.pie .side{flex:1;min-width:230px;align-self:flex-start}.donut{width:180px;height:180px;border-radius:50%;margin:10px auto;-webkit-mask:radial-gradient(circle,#0000 45%,#000 46%);mask:radial-gradient(circle,#0000 45%,#000 46%)}.side i{display:inline-block;width:9px;height:9px;margin-right:6px}
+.tree{position:relative;flex:1 0 100%;height:420px}.tree div{position:absolute;overflow:hidden;border:1px solid #000;padding:2px 4px;font-size:11px}.tree b{display:block}.pie details{flex:1 0 100%}
+.up{color:var(--up)}.down{color:var(--down)}.item{border-bottom:1px solid var(--line);padding:6px 0}.item b{color:var(--am);display:block}[hidden]{display:none!important}
+@media(max-width:950px){.grid{grid-template-columns:1fr}.m{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div class="cmd"><b>BAZAARLAB</b><input id="cmd" aria-label="Command line" placeholder="RUN, RUN name, SAVE name, LOAD name, CLEAR"><button class="go" id="run">RUN &lt;GO&gt;</button></div>
+<div class="bar">
+<label>Universe <select id="universe"></select></label><label>Own symbols <input id="custom" placeholder="TCS,^NSEI"></label>
+<label>Data <select id="source"><option value="yahoo">Yahoo</option><option value="snapshot">NSE snapshot (real, to 4 Dec 2026)</option><option value="csv">CSV</option><option value="demo">Demo (made-up)</option></select></label><input type="file" id="file" accept=".csv" title="Date,Symbol,Open,High,Low,Close,Volume" hidden>
+<label>From <input type="date" id="start" value="2019-01-01"></label><label>To <input type="date" id="end"></label>
+<label>Book <select id="mode"><option value="neutral">Long-short</option><option value="long">Long only</option></select></label>
+<label>Fill <select id="delay"><option value="1">Next close</option><option value="0">Same close</option></select></label>
+<label>Smoothing days <input type="number" id="decay" value="4"></label><label>Max weight <input type="number" id="truncation" value="0.1" step="0.01"></label><label>Cost bps <input type="number" id="cost" value="12"></label></div>
+<div class="grid">
+<aside class="box"><h2>Blocks</h2><div class="in">Drag a block into a slot, or click the block and then the slot.<div id="pal"></div></div></aside>
+<main>
+<div class="box"><h2>Alpha builder</h2><div class="in"><label class="sw">Drag and drop <input type="checkbox" id="write" role="switch" aria-label="Write code instead"> Write</label>
+<div id="blocks"><div id="work"></div><div id="code"></div></div>
+<div id="writer" hidden><small>Example: league(-change(price,5)). Click a block to insert it.</small><textarea id="text" spellcheck="false" aria-label="Alpha code"></textarea></div>
+<button id="tune">Tune settings</button> <input id="name" placeholder="Name your alpha" maxlength="40"> <button id="save">Save</button> <button id="clear">Clear</button><div id="msg" role="status"></div></div></div>
+<div id="result" hidden><div class="box"><h2>Performance</h2><div class="m" id="metrics"></div></div>
+<div class="box"><h2>Return % : <span style="color:var(--am)">alpha</span> vs <span id="bname"></span></h2><div class="in"><div id="tip">Hover for daily values</div><canvas id="eq" height="250"></canvas>Drawdown %<canvas id="dd" height="80"></canvas></div></div>
+<div class="box"><h2>Checks</h2><div class="in" id="checks"></div></div><div class="box"><h2>By year</h2><table id="years"></table></div><div class="box"><h2>Latest positions</h2><div class="in" id="net"></div><div class="pie" id="pie"></div></div></div></main>
+<aside><div class="box" id="ideabox"><h2>Starter ideas: click to type</h2><div id="ideas"></div></div><details class="box" id="mine" open><summary>My alphas</summary><div id="saved"></div></details></aside></div>
+<script>
+const $=i=>document.getElementById(i),el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+// key: [label (? = slot, # = number), code ($ = slot, # = number), default numbers]
+const CATS={Data:['#4aa8ff',{price:['Price','price'],opening:['Opening price','opening'],dayhigh:['Day high','dayhigh'],daylow:['Day low','daylow'],shares:['Shares traded','shares'],daymove:['Daily move','daymove'],typical:['Typical price','typical'],usual:['Usual volume','usualshares'],num:['Number #','#0',[1]]}],
+'Over time':['#00d26a',{average:['Average of ? over # days','average($0,#0)',[20]],change:['Change in ? over # days','change($0,#0)',[5]],ago:['? from # days ago','ago($0,#0)',[5]],chop:['Choppiness of ? over # days','choppiness($0,#0)',[20]],peak:['Highest ? in # days','peak($0,#0)',[20]],trough:['Lowest ? in # days','trough($0,#0)',[20]],total:['Total of ? over # days','total($0,#0)',[5]],standing:['Standing of ? in last # days','standing($0,#0)',[60]],fade:['Fading blend of ? over # days','fade($0,#0)',[5]],together:['How ? moves with ? over # days','together($0,$1,#0)',[20]]}],
+'Across stocks':['#ffa028',{league:['League table of ?','league($0)'],stretch:['Stretch from the pack ?','stretch($0)'],size:['Size of ?','size($0)'],compress:['Compress ?','compress($0)'],direction:['Direction of ?','direction($0)']}],
+Math:['#d66bff',{plus:['? + ?','($0+$1)'],minus:['? − ?','($0-$1)'],times:['? × ?','($0*$1)'],divide:['? ÷ ?','($0/$1)'],flip:['Opposite of ?','(-$0)'],above:['? is above ?','($0>$1)'],below:['? is below ?','($0<$1)'],choose:['If ? then ? else ?','choose($0,$1,$2)']}]};
+const B={};for(const[c,[col,list]]of Object.entries(CATS)){const group=el('details',{open:c!='Math'},el('summary',{textContent:c}));$('pal').append(group);for(const[k,v]of Object.entries(list)){B[k]={label:v[0],code:v[1],nums:v[2]||[],col};
+const b=el('button',{className:'pal',draggable:true,textContent:v[0].replace(/\?/g,'▢').replace(/#/g,'n')});b.style.borderLeftColor=col;
+b.ondragstart=e=>e.dataTransfer.setData('text',k);b.onclick=()=>{if($('write').checked){stop();const t=$('text');t.setRangeText(code(make(k)).replaceAll('▢','price'),t.selectionStart,t.selectionEnd,'end');return t.focus()}picked=k;document.querySelectorAll('.pal').forEach(x=>x.classList.toggle('sel',x==b))};group.append(b)}}
+let tree=null,picked=null,R=null,csv='';
+const make=k=>({b:k,a:Array(B[k].label.split('?').length-1).fill(null),n:[...B[k].nums]});
+function place(k,old,set){if(!B[k])return;const node=make(k);if(old&&node.a.length)node.a[0]=old;set(node);picked=null;document.querySelectorAll('.pal').forEach(x=>x.classList.remove('sel'));render()}
+function target(e,old,set){e.ondragover=v=>{v.preventDefault();v.stopPropagation();e.classList.add('over')};e.ondragleave=()=>e.classList.remove('over');
+e.ondrop=v=>{v.preventDefault();v.stopPropagation();place(v.dataTransfer.getData('text'),old,set)};e.onclick=v=>{if(picked&&v.target.tagName!='INPUT'&&v.target.tagName!='BUTTON'){v.stopPropagation();place(picked,old,set)}}}
+function view(node,set){if(!node){const s=el('span',{className:'slot',textContent:'drop here'});target(s,null,set);return s}
+const d=el('span',{className:'node'}),def=B[node.b];d.style.borderLeftColor=def.col;let s=0,n=0;
+for(const part of def.label.split(/([?#])/)){if(part=='?'){const i=s++;d.append(view(node.a[i],x=>node.a[i]=x))}else if(part=='#'){const i=n++,inp=el('input',{type:'number',value:node.n[i]});inp.oninput=()=>{node.n[i]=inp.value;preview()};d.append(inp)}else d.append(part)}
+d.append(el('button',{textContent:'×',title:'Remove block',onclick:()=>{set(null);render()}}));target(d,node,set);return d}
+const code=t=>!t?'▢':B[t.b].code.replace(/\$(\d)/g,(_,i)=>code(t.a[i])).replace(/#(\d)/g,(_,i)=>t.n[i]);
+const preview=()=>$('code').textContent=tree?code(tree):'';
+const render=()=>{$('work').replaceChildren(view(tree,x=>tree=x));preview()};
+const cur=()=>$('write').checked?{expr:$('text').value.trim(),lang:'cmd'}:{expr:tree?code(tree):'',lang:'cmd'};
+const say=t=>$('msg').textContent=t;
+const store=()=>{try{return JSON.parse(localStorage.alphas||'[]')}catch{return[]}};
+const put=a=>{try{localStorage.alphas=JSON.stringify(a);return true}catch{say('This browser blocked saving.')}};
+const SET=['universe','custom','source','start','end','mode','delay','decay','truncation','cost'];
+function load(a){stop();const writing=$('write').checked||a.write;tree=structuredClone(a.tree);SET.forEach(k=>$(k).value=a.set[k]);$('file').hidden=a.set.source!='csv';$('name').value=a.name;R=null;$('result').hidden=true;render();if(writing)type(a.write&&a.text?a.text:code(a.tree));else{mode(false);say('Loaded '+a.name)}}
+function list(){const a=store();$('saved').replaceChildren(...(a.length?a.map(x=>el('div',{className:'item'},el('b',{textContent:x.name}),x.sharpe==null?'Not run yet ':'Sharpe '+x.sharpe.toFixed(2)+' ',el('button',{textContent:'Load',onclick:()=>load(x)}),el('button',{textContent:'Delete',onclick:()=>{if(confirm('Delete '+x.name+'?')){put(store().filter(y=>y.name!=x.name));list()}}}))):['Nothing saved yet. Build an alpha, name it and press Save.']))}
+function save(){const name=$('name').value.trim();if(!name)return say('Give your alpha a name first.');const c=cur();if(!c.expr)return say('Build or write an alpha before saving.');
+const a=store();if(a.some(x=>x.name==name)&&!confirm('Replace '+name+'?'))return;const set={};SET.forEach(k=>set[k]=$(k).value);
+const sharpe=R&&R.code==c.expr&&R.lang==c.lang?R.m.sharpe:null;if(put([{name,tree,set,sharpe,write:$('write').checked,text:$('text').value},...a.filter(x=>x.name!=name)])){list();say('Saved '+name)}}
+function plot(c,series,cols){const w=c.width=c.clientWidth,h=c.height,g=c.getContext('2d'),a=series.flat().concat(0),lo=Math.min(...a),hi=Math.max(...a),y=v=>h-8-(v-lo)/(hi-lo||1)*(h-16);g.font='10px monospace';
+for(let k=0;k<5;k++){const v=lo+(hi-lo)*k/4;g.fillStyle='#333';g.fillRect(0,y(v),w-44,1);g.fillStyle='#ffa028';g.fillText(v.toFixed(0),w-38,y(v)+3)}
+series.forEach((s,k)=>{g.beginPath();s.forEach((v,i)=>g.lineTo(i/(s.length-1)*(w-44),y(v)));g.strokeStyle=cols[k];g.stroke()})}
+const draw=()=>{plot($('eq'),[R.bench,R.equity],['#ffa028','#fff']);plot($('dd'),[R.dd],['#ff433d'])};
+$('eq').onmousemove=e=>{const n=R.dates.length,i=Math.max(0,Math.min(n-1,Math.round(e.offsetX/($('eq').clientWidth-44)*(n-1))));$('tip').textContent=`${R.dates[i]}  alpha ${R.equity[i].toFixed(1)}%  comparison ${R.bench[i].toFixed(1)}%`};
+const table=(id,head,rows)=>$(id).replaceChildren(...[head,...rows].map((r,i)=>el('tr',{},...r.map(c=>el(i?'td':'th',{textContent:c})))));
+function pie(list){const rows=list.filter(x=>Math.abs(x[1])>.05).sort((p,q)=>Math.abs(q[1])-Math.abs(p[1])),long=rows.filter(x=>x[1]>0),short=rows.filter(x=>x[1]<0),sum=r=>r.reduce((t,x)=>t+Math.abs(x[1]),0),map=el('div',{className:'tree'}),max=Math.abs(rows[0]?.[1]||1);
+function split(r,x,y,w,h){if(r.length==1){const[n,v]=r[0],d=el('div',{title:`${n} ${v.toFixed(2)}%`});d.style.cssText=`left:${x/10}%;top:${y/4.2}%;width:${w/10}%;height:${h/4.2}%;background:hsl(${v>0?145:2} 70% ${18+22*Math.abs(v)/max}%)`;if(w>55&&h>26)d.append(el('b',{textContent:n}),v.toFixed(1)+'%');return map.append(d)}
+let i=1,half=Math.abs(r[0][1]);while(i<r.length-1&&half<sum(r)/2)half+=Math.abs(r[i++][1]);const f=half/sum(r),A=r.slice(0,i),Z=r.slice(i);
+if(w>h){split(A,x,y,w*f,h);split(Z,x+w*f,y,w*(1-f),h)}else{split(A,x,y,w,h*f);split(Z,x,y+h*f,w,h*(1-f))}}
+const L=sum(long),S=sum(short),cut=1000*L/(L+S||1);if(long.length)split(long,0,0,cut,420);if(short.length)split(short,cut,0,1000-cut,420);
+const all=el('details',{},el('summary',{textContent:'All names'}),el('table',{},...rows.map(([n,v])=>el('tr',{},el('td',{textContent:n}),el('td',{className:v>0?'up':'down',textContent:v.toFixed(2)+'%'})))));
+$('pie').replaceChildren(map,all);$('net').textContent=`Area shows size of position. Green is long ${L.toFixed(1)}%, red is short ${S.toFixed(1)}%. Net ${(L-S).toFixed(1)}%.`}
+async function tune(){const keep=['decay','mode','truncation'];let best=null,done=0;$('tune').disabled=true;
+for(const decay of[1,4,10,20])for(const mode of['neutral','long'])for(const truncation of[.05,.1]){const set={decay,mode,truncation};keep.forEach(k=>$(k).value=set[k]);await run();say(`Tuning ${++done} of 16`);if(!R)continue;const score=R.checks.filter(c=>c[1]).length*100+R.m.sharpe;if(!best||score>best.score)best={score,set,n:R.checks.filter(c=>c[1]).length}}
+if(best){keep.forEach(k=>$(k).value=best.set[k]);await run();say(`Best settings pass ${best.n} of 5 checks. Tuned on past data, so expect weaker results ahead.`)}$('tune').disabled=false}
+async function run(){R=null;const {expr,lang}=cur();if(!expr||(lang=='cmd'&&expr.includes('▢')))return say('Complete your alpha before running.');
+const q={expr,lang,csv:$('source').value=='csv'?csv:''};SET.forEach(k=>q[k]=$(k).value);$('run').disabled=true;say('Running. A first download can take a minute.');
+try{const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)}),j=await r.json();if(!r.ok)throw Error(j.error);R={...j,code:expr,lang};const m=j.m;$('result').hidden=false;
+say(`Done: ${j.symbols} symbols.`+(q.source=='demo'?' Prices are made up.':''));$('bname').textContent=q.source=='yahoo'||q.source=='snapshot'?'NIFTY 50':'equal-weight universe';
+$('metrics').replaceChildren(...[['Sharpe',m.sharpe.toFixed(2)],['Score',m.fitness.toFixed(2)],['Annual return',m.returns.toFixed(1)+'%'],['Max drawdown',m.drawdown.toFixed(1)+'%'],['Daily turnover',m.turnover.toFixed(1)+'%'],['Profit per trade',m.margin.toFixed(1)+' bps'],['Recent Sharpe',m.test.toFixed(2)],['Market link',m.corr.toFixed(2)]].map(([k,v])=>el('div',{},k,el('b',{textContent:v}))));
+$('checks').replaceChildren(...j.checks.map(([t,o])=>el('div',{className:o?'up':'down',textContent:(o?'PASS ':'FAIL ')+t.replace('Fitness','Score')})));
+table('years',['Year','Sharpe','Return %','Turnover %'],j.years.map(v=>[v[0],v[1].toFixed(2),v[2].toFixed(1),v[3].toFixed(1)]));
+pie(j.positions);draw()}catch(e){say(e.message)}$('run').disabled=false}
+let typer,after=null;
+function mode(w){clearInterval(typer);$('write').checked=w;$('writer').hidden=!w;$('blocks').hidden=w}
+$('write').onchange=()=>{const w=$('write').checked;if(w&&!$('text').value&&tree&&!code(tree).includes('▢'))$('text').value=code(tree);mode(w)};
+function type(text){mode(true);$('text').value='';let i=0;$('run').disabled=true;typer=setInterval(()=>{$('text').value=text.slice(0,++i);if(i>=text.length){clearInterval(typer);$('run').disabled=false;say('Ready. Press RUN.');const f=after;after=null;f&&f()}},15)}
+const stop=()=>{after=null;clearInterval(typer);$('run').disabled=false};
+$('text').onkeydown=e=>{stop();if(e.key=='Enter'&&(e.ctrlKey||e.metaKey))run()};
+$('ideas').replaceChildren(...[
+['Rubber band','Weekly losers may bounce back.','league(-change(price,5))'],
+['Keep running','Six-month winners may keep winning.','league(change(price,126)/ago(price,126))'],
+['Calm waters','Prefer steadier stocks.','league(-choppiness(daymove,20))'],
+['Crowd check','A rise on heavy trading means more.','league(change(price,3))*league(shares/usualshares)'],
+['Near the summit','Buy strength near the yearly high.','league(price/peak(price,252))'],
+['Cheap close','Closing below the typical price may reverse.','league(typical-price)'],
+['Gap fader','Fade the jump from yesterday to today’s open.','league(-(opening/ago(price,1)))'],
+['Quiet coil','Narrow daily ranges may come before a move.','league(-average((dayhigh-daylow)/price,10))'],
+['Trend distance','Stretched below the monthly average.','league(average(price,20)/price)'],
+['Volume split','Price and volume moving apart.','-together(league(price),league(shares),10)'],
+['Own history','Low against its own last quarter.','league(-standing(price,60))'],
+['Smooth riser','Gains with little noise.','league(average(daymove,60)/choppiness(daymove,60))']
+].map(([t,d,x])=>el('button',{onclick:()=>{stop();if(practice){$('source').value='yahoo';practice=false}type(x)}},el('b',{textContent:t}),d)));
+let practice=false;
+// $('ideas').prepend(el('button',{onclick:()=>{stop();practice=true;const set={universe:'NIFTY 50 large caps',custom:'',source:'snapshot',start:'2019-01-01',end:'2026-12-04',mode:'long',delay:'1',decay:'10',truncation:'0.02',cost:'12'};for(const k in set)$(k).value=set[k];$('file').hidden=true;type('choose(price>average(price,50),league(change(price,126)/ago(price,126)),0)')}},el('b',{textContent:'Trend leaders'}),'Best Results'));
+function align(){const box=$('ideabox'),m=[...document.querySelectorAll('#pal summary')].pop();box.style.height=innerWidth>950?Math.max(380,m.getBoundingClientRect().bottom-box.getBoundingClientRect().top+8)+'px':'auto'}
+function fill(){const s=$('saved');if(!$('mine').open)return;if(innerWidth<=950){s.style.height='auto';return}const bottom=Math.max(innerHeight,document.querySelector('main').getBoundingClientRect().bottom+scrollY);s.style.height=Math.max(90,bottom-s.getBoundingClientRect().top-scrollY-3)+'px'}
+new ResizeObserver(()=>{align();fill()}).observe(document.querySelector('main'));$('mine').ontoggle=fill;
+document.querySelectorAll('#pal details').forEach(d=>d.ontoggle=()=>{align();fill()});
+$('run').onclick=run;$('tune').onclick=tune;$('save').onclick=save;$('clear').onclick=()=>{stop();$('text').value='';tree=null;R=null;$('result').hidden=true;render()};
+$('cmd').onkeydown=e=>{if(e.key!='Enter')return;const[c,...r]=$('cmd').value.trim().split(/\s+/),n=r.join(' ');$('cmd').value='';
+if(/^run$/i.test(c)){if(!n)return run();
+const all=[...store().map(a=>({name:a.name,a})),...[...$('ideas').children].map(b=>({name:b.firstChild.textContent,b}))],low=n.toLowerCase();
+const hit=all.find(x=>x.name.toLowerCase()==low)||all.find(x=>x.name.toLowerCase().split(' ')[0]==low.split(' ')[0]);
+if(!hit)return say('No alpha called '+n+'. Nothing was run.');
+if(hit.a){load(hit.a);if($('write').checked)after=run;else run()}else{hit.b.click();after=run;$('name').value=hit.name}}else if(/^clear$/i.test(c))$('clear').click();else if(/^save$/i.test(c)){if(n)$('name').value=n;save()}else if(/^load$/i.test(c)){const a=store().find(x=>x.name.toLowerCase()==n.toLowerCase());const idea=[...$('ideas').children].find(x=>x.firstChild.textContent.toLowerCase()==n.toLowerCase());a?load(a):idea?idea.click():say('No alpha by that name.')}else say('Commands: RUN, SAVE name, LOAD name, CLEAR')};
+$('end').value=new Date().toISOString().slice(0,10);
+$('source').onchange=()=>$('file').hidden=$('source').value!='csv';$('file').onchange=async e=>csv=e.target.files[0]?await e.target.files[0].text():'';
+fetch('/api/universes').then(r=>r.json()).then(u=>$('universe').replaceChildren(...u.map(n=>el('option',{textContent:n}))));
+onresize=()=>{align();fill();R&&draw()};render();list();align();document.fonts.ready.then(align);
+</script></body></html>
